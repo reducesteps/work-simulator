@@ -11,6 +11,41 @@ from sim.core.steps import (
 )
 
 
+class TestParseObjectiveLines(unittest.TestCase):
+    def test_each_line_becomes_a_step(self):
+        from sim.core.steps import parse_objective_lines
+
+        self.assertEqual(
+            parse_objective_lines("Write a short report"),
+            ["Write a short report"],
+        )
+
+    def test_constraint_lines_are_not_steps(self):
+        from sim.core.steps import parse_objective_lines
+
+        for text in (
+            "Write a report\nmust be under 50 words",
+            "Write a report\nmust be under 50 words:",
+        ):
+            self.assertEqual(parse_objective_lines(text), ["Write a report"])
+
+    def test_comments_and_blanks_are_skipped(self):
+        from sim.core.steps import parse_objective_lines
+
+        self.assertEqual(
+            parse_objective_lines("# a note\n\nWrite the thing"),
+            ["Write the thing"],
+        )
+
+    def test_nothing_left_falls_back_to_a_catch_all_step(self):
+        from sim.core.steps import parse_objective_lines
+
+        self.assertEqual(parse_objective_lines(""), ["work the objective through to completion"])
+        self.assertEqual(
+            parse_objective_lines("# only comments"), ["work the objective through to completion"]
+        )
+
+
 class TestRun(unittest.TestCase):
     def test_steps_are_ordered(self):
         self.assertEqual(list(STEPS), ["plan", "execute", "observe", "remember", "report"])

@@ -5,17 +5,19 @@ from __future__ import annotations
 import sys
 import typing as t
 
-from ..core.steps import State, parse_objective_lines
+from ..core.steps import State, constraint_from_line, is_constraint_line, parse_objective_lines
+from . import transcribe
 from .transcribe import transcribe_audio
 
-__all__ = ["intake", "make_state", "parse_prompt", "plan_object"]
+__all__ = ["intake", "make_state", "parse_prompt", "plan_object", "transcribe"]
 
 
 def parse_prompt(text: t.Any, constraints: list[t.Any] | None = None) -> tuple[str, list[t.Any]]:
     """Turn free text into an objective plus a list of constraints.
 
     Returns (objective, constraints). Anything the prompt sets as a hard limit is
-    captured in constraints so downstream steps can honour it.
+    captured in constraints so downstream steps can honour it; lines that describe
+    work to be done are left for the step parser.
     """
     if text is None or not str(text).strip():
         raise ValueError("intake: no objective given")
@@ -27,20 +29,8 @@ def parse_prompt(text: t.Any, constraints: list[t.Any] | None = None) -> tuple[s
         stripped = line.strip()
         if len(stripped) < 5:
             continue
-        head, _, rest = stripped.partition(":")
-        if not rest and head.lower().startswith(("never ", "must ", "limit ", "deadline ", "before ")):
-            # "must be under 50 words" -> "be under 50 words"
-            constraint = head.strip()
-            for prefix in ("never ", "must ", "limit ", "deadline ", "before "):
-                if constraint.startswith(prefix):
-                    constraint = constraint[len(prefix) :]
-                    break
-            constraints.append(constraint)
-            continue
-
-        # "deadline is friday" / "keep it under fifty words"
-        if rest:
-            constraints.append(rest.strip())
+        if is_constraint_line(stripped):
+            constraints.append(constraint_from_line(stripped))
 
     return objective, constraints
 
@@ -62,7 +52,8 @@ def plan_object(
 
     The plan carries the objective, the constraints taken from the prompt, the
     ordered steps derived from it and the exit conditions. It is serialisable, so
-    a run can be inspected or replayed from the plan alone.
+    a run can be inspected or replayed from the plan alone. `audio` records how
+    the work arrived, so a replay can tell whether it came through transcription.
     """
     objective, constraints = parse_prompt(text, constraints)
     return {
@@ -70,6 +61,7 @@ def plan_object(
         "constraints": list(constraints),
         "steps": parse_objective_lines(objective),
         "exit_conditions": ["state.step == report"],
+        "audio": bool(audio),
     }
 
 
@@ -78,14 +70,26 @@ def intake(
     constraints: list[t.Any] | None = None,
     audio: str | None = None,
 ) -> dict[str, t.Any]:
-    """Run intake over a prompt, optionally transcribing an attached voice note first."""
+    """Run intake over a prompt, optionally transcribing an attached voice note first.
+
+    An explicit `objective` always wins over whatever the transcript supplies; a
+    voice note contributes its parsed constraints as well. When nothing is given at
+    all the run still gets a runnable default rather than crashing, so a missing
+    transcriber never blocks intake.
+    """
     if audio is not None:
         transcript = transcribe_audio(audio)
         if transcript is None:
             print(f"note: no transcriber available for {audio!r}; running on the raw text", file=sys.stderr)
-        else:
+        elif objective is None:
+            # No explicit work given yet: the voice note supplies it.
             objective, constraints = parse_prompt(transcript, constraints)
 
-    constraints = constraints or []
+    constraints = list(constraints or [])
 
-    return plan_object(objective, constraints, audio=audio)
+    if objective is None:
+        # No text at all yet: the engine still has a runnable default rather than a crash.
+        print("note: intake has no objective; running the default step", file=sys.stderr)
+        objective = "work the objective through to completion"
+
+    return plan_object(objective, constraints, audio=audio is not None)

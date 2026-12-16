@@ -19,7 +19,15 @@ import typing as t
 
 STEPS = ("plan", "execute", "observe", "remember", "report")  # type: tuple[str, ...]
 
-__all__ = ["STEPS", "State", "StepError", "parse_objective_lines", "serialize_state"]
+__all__ = [
+    "STEPS",
+    "State",
+    "StepError",
+    "constraint_from_line",
+    "is_constraint_line",
+    "parse_objective_lines",
+    "serialize_state",
+]
 
 
 class StepError(Exception):
@@ -59,20 +67,51 @@ def _default(obj: t.Any) -> t.Any:
     return {"__unserializable__": repr(obj)}
 
 
+_CONSTRAINT_PREFIXES = ("never ", "must ", "limit ", "deadline ", "before ")
+
+
+def constraint_from_line(text: str) -> str | None:
+    """Return the limit a line sets, or None when it describes work to do.
+
+    Mirrors the rule used by the intake parser so the two agree on what counts
+    as a limit: a line with something after its colon is a limit, as is any
+    short line that begins with "never ", "must ", "limit ", "deadline " or
+    "before ". Anything else is work to be done.
+    """
+    stripped = text.strip()
+    if len(stripped) < 5 or stripped.startswith(("#", "-")):
+        return None
+    head, _, rest = stripped.partition(":")
+    if not rest and head.lower().startswith(_CONSTRAINT_PREFIXES):
+        for prefix in _CONSTRAINT_PREFIXES:
+            if head.lower().startswith(prefix):
+                return head[len(prefix) :].strip()
+        return None
+    return rest.strip() if rest else None
+
+
+def is_constraint_line(text: str) -> bool:
+    """True when a line sets a limit rather than describing work to do."""
+    return constraint_from_line(text) is not None
+
+
 def parse_objective_lines(text: str) -> list[str]:
     """Turn objective text into an ordered list of steps.
 
     Each line that reads as a fragment ("Write a short report") becomes a step;
     comments and blank lines are skipped, and anything else with a colon is
-    taken as a constraint fragment. Falls back to a single catch-all step.
+    taken as a constraint fragment rather than a step. Falls back to a single
+    catch-all step when nothing is left.
     """
     plan = []
     for line in text.splitlines():
         line = line.strip()
         if not line or line.startswith(("#", "-")):
             continue
-        if ":" in line and len(line) > 12:
-            plan.append(line.split(":", 1)[0].strip())
+        if is_constraint_line(line):
+            # Already handed to the constraint parser; do not make it a step.
+            continue
+        plan.append(line)
     if not plan:
         plan = ["work the objective through to completion"]
 
