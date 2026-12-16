@@ -1,4 +1,7 @@
-# Bytecode and caches
 __pycache__/
-*.py[cod]
-.ruff_cache
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+*.log
+.DS_Store
