@@ -19,6 +19,8 @@ import typing as t
 
 STEPS = ("plan", "execute", "observe", "remember", "report")  # type: tuple[str, ...]
 
+__all__ = ["STEPS", "State", "StepError", "parse_objective_lines", "serialize_state"]
+
 
 class StepError(Exception):
     """Raised by a step when it cannot finish. Converted into a failure record."""
@@ -34,14 +36,14 @@ class State(t.NamedTuple):
 
     run_id: str
     objective: t.Any
-    constraints: t.List[t.Any] = ()
-    state: t.Dict[str, t.Any] = {}
-    log: t.List[t.Any] = None
-    failures: t.List[t.Any] = None
-    trace: t.Optional[str] = None
+    constraints: list[t.Any] = ()
+    state: dict[str, t.Any] = {}  # noqa: RUF012 - NamedTuple defaults are shared on purpose
+    log: list[t.Any] = None
+    failures: list[t.Any] = None
+    trace: str | None = None
 
 
-def _record(s: State, step: str, payload: t.Any) -> t.Tuple[State, bool]:
+def _record(s: State, step: str, payload: t.Any) -> tuple[State, bool]:
     """Append one boundary record to the run's log and advance the step."""
     return (
         s._replace(
@@ -57,6 +59,26 @@ def _default(obj: t.Any) -> t.Any:
     return {"__unserializable__": repr(obj)}
 
 
+def parse_objective_lines(text: str) -> list[str]:
+    """Turn objective text into an ordered list of steps.
+
+    Each line that reads as a fragment ("Write a short report") becomes a step;
+    comments and blank lines are skipped, and anything else with a colon is
+    taken as a constraint fragment. Falls back to a single catch-all step.
+    """
+    plan = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", "-")):
+            continue
+        if ":" in line and len(line) > 12:
+            plan.append(line.split(":", 1)[0].strip())
+    if not plan:
+        plan = ["work the objective through to completion"]
+
+    return plan
+
+
 # --------------------------------------------------------------------------- #
 # plan
 # --------------------------------------------------------------------------- #
@@ -66,16 +88,8 @@ class _PlanStep(t.NamedTuple):
     short: str = "plan"
     doc: str = "Turn the objective into an ordered list of steps."
 
-    def run(self, s: State) -> t.Tuple[State, bool]:
-        plan = []  # type: t.List[str]
-        for line in (s.objective or "").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or line.startswith("-"):
-                continue
-            if ":" in line and len(line) > 12:
-                plan.append(line.split(":", 1)[0].strip())
-        if not plan:
-            plan = ["work the objective through to completion"]
+    def run(self, s: State) -> tuple[State, bool]:
+        plan = parse_objective_lines(s.objective or "")
 
         return _record(
             s, "plan", {"plan": plan},
@@ -91,15 +105,15 @@ class _ExecuteStep(t.NamedTuple):
     short: str = "execute"
     doc: str = "Run each planned step in an isolated tool process and record it."
 
-    def run(self, s: State) -> t.Tuple[State, bool]:
-        from ..tools import _sandbox_dir, TOOLS, run_tool, ToolError
+    def run(self, s: State) -> tuple[State, bool]:
+        from ..tools import TOOLS, ToolError, _sandbox_dir, run_tool
 
         workspace = _sandbox_dir()
         failures = list(s.failures or [])
-        calls: t.List[t.Any] = []  # type: t.List[t.Any]
+        calls: list[t.Any] = []  # type: t.List[t.Any]
 
         for idx, name in enumerate(s.state.get("plan", [])):
-            call: t.Dict[str, t.Any] = {"tool": name, "at": idx}
+            call: dict[str, t.Any] = {"tool": name, "at": idx}
             if name not in TOOLS:
                 call["work"] = name
                 calls.append(call)
@@ -128,7 +142,7 @@ class _ObserveStep(t.NamedTuple):
     short: str = "observe"
     doc: str = "Inspect the accumulated state and decide what needs remembering."
 
-    def run(self, s: State) -> t.Tuple[State, bool]:
+    def run(self, s: State) -> tuple[State, bool]:
         return _record(s, "observe", {"state": dict(s.state)})
 
 
@@ -141,7 +155,7 @@ class _RememberStep(t.NamedTuple):
     short: str = "remember"
     doc: str = "Persist the step's observations to the memory store."
 
-    def run(self, s: State) -> t.Tuple[State, bool]:
+    def run(self, s: State) -> tuple[State, bool]:
         from ..memory import append_memory
 
         append_memory(s, "observations")
@@ -157,7 +171,7 @@ class _ReportStep(t.NamedTuple):
     short: str = "report"
     doc: str = "Print the run's report and export the full record."
 
-    def run(self, s: State) -> t.Tuple[State, bool]:
+    def run(self, s: State) -> tuple[State, bool]:
         from ..report import render_report
 
         final = s._replace(state=dict(s.state, step="report"))
@@ -165,7 +179,7 @@ class _ReportStep(t.NamedTuple):
         return _record(s, "report", payload)
 
 
-def run_step(name: str, s: State) -> t.Tuple[State, bool]:
+def run_step(name: str, s: State) -> tuple[State, bool]:
     """Invoke the named step, converting any exception into a failure record."""
     try:
         ns = _STEP_IMPLS[name]
@@ -196,7 +210,7 @@ def serialize_state(s: State) -> str:
     )
 
 
-_STEP_IMPLS: t.Dict[str, t.Callable[[State], t.Tuple[State, bool]]] = {}
+_STEP_IMPLS: dict[str, t.Callable[[State], tuple[State, bool]]] = {}
 
 
 def _impl_register(name: str, short: str, doc: str, cls) -> None:

@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import typing as t
-import uuid
 from types import SimpleNamespace
 
 from .core.run import run as _run
@@ -14,7 +13,7 @@ from .report import export_record, render_report
 __all__ = ["main"]
 
 
-def main(argv: t.Optional[t.List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="work-simulator", description="Simulate work end to end.")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -39,7 +38,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     objective = args.objective or "work through the assigned objective to completion"
     constraints = args.constraints or []
 
-    s, outcome = _run(objective=objective, constraints=constraints)
+    s, _ = _run(objective=objective, constraints=constraints, seed=args.seed)
 
     if args.verbose and not args.quiet:
         print(render_report(s))
@@ -59,7 +58,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
     return 0
 
 
-def _reconstruct(record: t.Dict[str, t.Any]) -> SimpleNamespace:
+def _reconstruct(record: dict[str, t.Any]) -> SimpleNamespace:
     """Rebuild the state from a serialized document."""
     return SimpleNamespace(
         run_id=record.get("run_id"),

@@ -1,6 +1,8 @@
 """Tests for the command line entry point."""
 
+import io
 import json
+import sys
 import unittest
 from pathlib import Path
 
@@ -8,9 +10,7 @@ from pathlib import Path
 def run_cli(*argv):
     from sim.cli import main
 
-    out = []
-    old = Path("stdout")
-    import sys, io
+    old = sys.stdout
 
     buf = io.StringIO()
     sys.stdout = buf

@@ -28,17 +28,16 @@ class MemoryStore:
                 self.entries = json.load(f)
 
     def save(self) -> None:
-        with self._lock:
-            with open(self.path, "w") as f:
-                json.dump(self.entries, f, indent=2)
+        with self._lock, open(self.path, "w") as f:
+            json.dump(self.entries, f, indent=2)
 
-    def append(self, entry: t.Dict[str, t.Any]) -> None:
+    def append(self, entry: dict[str, t.Any]) -> None:
         """Append one entry. Never modifies anything already stored."""
         with self._lock:
             self.entries.append({**entry, "id": uuid.uuid4().hex[:8]})
             self.save()
 
-    def query(self, run_id: t.Optional[str] = None, limit: int = 50) -> t.List[t.Any]:
+    def query(self, run_id: str | None = None, limit: int = 50) -> list[t.Any]:
         """Return a bounded, ordered result."""
         rows = [e for e in self.entries if run_id is None or e.get("run_id") == run_id]
         return rows[-limit:]
@@ -54,7 +53,7 @@ def append_memory(s: State, key: str, value: t.Any = None) -> None:
     store.append({"run_id": s.run_id, "step": s.state.get("step"), "key": key, "value": value})
 
 
-def query_memory(run_id: t.Optional[str] = None, limit: int = 50) -> t.List[t.Any]:
+def query_memory(run_id: str | None = None, limit: int = 50) -> list[t.Any]:
     """Query the store for a run."""
     return MemoryStore(_path()).query(run_id, limit)
 

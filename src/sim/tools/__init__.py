@@ -19,8 +19,9 @@ import tempfile
 import typing as t
 
 from .registry import TOOLS
+from .sandbox import resolve
 
-__all__ = ["ToolError", "run_tool", "run_tool_set"]
+__all__ = ["ToolError", "resolve", "run_tool", "run_tool_set"]
 
 
 class ToolError(Exception):
@@ -32,7 +33,7 @@ class ToolError(Exception):
         self.message = message
 
 
-def run_tool(name: str, sandbox: t.Optional[str] = None) -> t.Any:
+def run_tool(name: str, sandbox: str | None = None) -> t.Any:
     """Run one tool in an isolated process. Returns its typed result."""
     try:
         spec = TOOLS[name]
@@ -50,30 +51,34 @@ def run_tool(name: str, sandbox: t.Optional[str] = None) -> t.Any:
             text=True,
             timeout=spec.timeout,
             env=_sandbox_env(sandbox),
+            check=True,
         )
     if proc.returncode != 0:
-        raise ToolError(name, f"{proc.stderr.strip() or 'exit %d' % proc.returncode}")
+        raise ToolError(name, f"{proc.stderr.strip() or f'exit {proc.returncode}'}")
 
     return eval(proc.stdout.strip())
 
 
 def run_tool_set(
-    specs: t.Optional[t.List[t.Tuple[str, t.Any]]] = None,
-    sandbox: t.Optional[str] = None,
-) -> t.Dict[str, t.Any]:
+    specs: list[tuple[str, t.Any]] | None = None,
+    sandbox: str | None = None,
+) -> dict[str, t.Any]:
     """Run a set of tools and return {name: result}."""
     specs = list(specs or [])
     out = {}  # type: t.Dict[str, t.Any]
     for spec in specs:
         name, args = spec if isinstance(spec, tuple) else (spec, None)
         try:
-            out[name] = run_tool(name, sandbox=sandbox, *(args or ()))
+            kwargs = {"sandbox": sandbox}
+            if args:
+                kwargs.update(args)
+            out[name] = run_tool(name, **kwargs)
         except ToolError as exc:
             out[name] = {"__error__": str(exc)}
     return out
 
 
-def _sandbox_env(sandbox: str) -> t.Dict[str, str]:
+def _sandbox_env(sandbox: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "PYTHONPATH")}
     env["PATH"] = "/usr/bin:/bin"
     env["PYTHONPATH"] = "/home/agent/work/work-simulator/src"

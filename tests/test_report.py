@@ -1,6 +1,7 @@
 """Tests for the reporting and export path."""
 
 import json
+import sys
 import unittest
 
 from sim.core.steps import State
@@ -29,6 +30,27 @@ class TestReport(unittest.TestCase):
         parsed = json.loads(record)
         self.assertEqual(parsed["run_id"], "abc")
         self.assertIn("log", parsed)
+
+
+    def test_log_level_comes_from_the_environment(self):
+        from io import StringIO
+        from unittest import mock
+
+        from sim.report import log
+
+        buf = StringIO()
+        old = sys.stdout
+        sys.stdout = buf
+        try:
+            with mock.patch.dict("os.environ", {"SIM_LOG_LEVEL": "warn"}):
+                log("info", "ignored")
+                log("warn", "honoured")
+        finally:
+            sys.stdout = old
+
+        text = buf.getvalue()
+        self.assertNotIn('"level": "info"', text)
+        self.assertIn('"level": "warn"', text)
 
 
 if __name__ == "__main__":

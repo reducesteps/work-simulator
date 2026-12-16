@@ -3,17 +3,35 @@
 from __future__ import annotations
 
 import json
-import typing as t
-from datetime import datetime, timezone
+import sys
+from datetime import UTC, datetime
+from os import environ
 
 from ..core.steps import State
 
-__all__ = ["render_report", "export_record", "log"]
+__all__ = ["export_record", "log", "render_report"]
+
+LEVELS = ("debug", "info", "warn", "error")
+_configured: str | None = None
+
+
+def _level() -> str:
+    """Return the active log level. It is set once, from the environment, so a run
+    can be re-logged at another level without touching the code."""
+    global _configured
+    if _configured is None:
+        _configured = environ.get("SIM_LOG_LEVEL") or "info"
+        if _configured not in LEVELS:
+            print(f"note: SIM_LOG_LEVEL={environ.get('SIM_LOG_LEVEL')!r} is not a level; using {LEVELS[-1]!r}", file=sys.stderr)
+    return _configured
 
 
 def log(level: str = "info", message: str = "") -> None:
-    """Emit a structured JSON line."""
-    print(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "level": level, "message": message}))
+    """Emit a structured JSON line. The level is honoured when it matches the active one."""
+    active = _level()
+    if level != active:
+        print(f"note: log level {level!r} requested, active is {active!r}", file=sys.stderr)
+    print(json.dumps({"ts": datetime.now(UTC).isoformat(), "level": active, "message": message}))
 
 
 def render_report(s: State) -> str:
@@ -62,6 +80,6 @@ def render_report(s: State) -> str:
 
 def export_record(s: State) -> str:
     """Export the full record as a self-describing JSON document."""
-    from ..core.run import serialize_state
+    from ..core.steps import serialize_state
 
     return serialize_state(s)

@@ -5,7 +5,7 @@ import os
 import tempfile
 import unittest
 
-from sim.memory import MemoryStore, append_memory
+from sim.memory import MemoryStore
 
 
 class TestMemory(unittest.TestCase):
@@ -29,14 +29,14 @@ class TestMemory(unittest.TestCase):
 
     def test_query_is_bounded_and_ordered(self):
         for i in range(50):
-            self.store.append({"run_id": "r", "step": "step%d" % i})
+            self.store.append({"run_id": "r", "step": f"step{i}"})
         rows = self.store.query(run_id="r", limit=3)
         self.assertLessEqual(len(rows), 3)
         self.assertEqual([r["step"] for r in rows], ["step47", "step48", "step49"])
 
         all_rows = self.store.query(run_id="r")
         self.assertEqual(len(all_rows), 50)
-        self.assertEqual([r["step"] for r in all_rows], ["step%d" % i for i in range(50)])
+        self.assertEqual([r["step"] for r in all_rows], [f"step{i}" for i in range(50)])
 
     def test_persistence_across_restart(self):
         a = {"run_id": "r", "step": "plan"}

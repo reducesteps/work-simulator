@@ -2,21 +2,34 @@
 
 from __future__ import annotations
 
+import hashlib
 import typing as t
-import uuid
 
-from .steps import State, StepError, STEPS, run_step, serialize_state
+from .steps import STEPS, State, StepError, run_step
 
-__all__ = ["run", "State"]
+__all__ = ["State", "run"]
 
 
-def run(objective: t.Any, constraints: t.Optional[t.List[t.Any]] = None) -> t.Tuple[State, str]:
-    """Run the full step set. Returns (final state, outcome). Outcome is 'completed' or 'failed'."""
+def run(
+    objective: t.Any,
+    constraints: list[t.Any] | None = None,
+    seed: str | None = None,
+) -> tuple[State, str]:
+    """Run the full step set. Returns (final state, outcome). Outcome is 'completed' or 'failed'.
+
+    `seed` makes a run reproducible: with the same objective, constraints and seed
+    the run id (and therefore every log entry) is identical across runs. Without it
+    the id is random so two runs of the same input only differ in that one field.
+    """
     if constraints is None:
         constraints = []
 
-    s = State(run_id=uuid.uuid4().hex[:12], objective=objective, constraints=constraints)
-    failures: t.List[t.Any] = []
+    s = State(
+        run_id=_run_id(objective, constraints, seed),
+        objective=objective,
+        constraints=constraints,
+    )
+    failures: list[t.Any] = []
 
     for name in STEPS:
         try:
@@ -34,3 +47,14 @@ def run(objective: t.Any, constraints: t.Optional[t.List[t.Any]] = None) -> t.Tu
         s = new_s
 
     return s, "completed"
+
+
+def _run_id(objective: t.Any, constraints: list[t.Any], seed: str) -> str:
+    """Derive a stable run id from the inputs."""
+    digest = hashlib.sha256()
+    digest.update(f"wsm:{objective}".encode())
+    for c in constraints:
+        digest.update(f"{c}".encode())
+    if seed is not None:
+        digest.update(f":seed:{seed}".encode())
+    return digest.hexdigest()[:12]
