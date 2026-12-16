@@ -8,6 +8,7 @@
  */
 
 import { MS_PER_WALL_MS, DAY_LENGTH_MS, RENT_PER_DAY, BILLS_PER_DAY, money, REPUTATION_BASE } from './engine.js';
+import { TaskModal, taskForDay } from './taskmodal.js';
 
 const TIPS = ['great work', 'on time', 'quality output', 'reliable', 'no excuses taken'];
 const CATEGORIES = [
@@ -35,6 +36,13 @@ const CATEGORIES = [
 
 const DAY_END_MS = DAY_LENGTH_MS;
 const billsFor = () => RENT_PER_DAY + BILLS_PER_DAY;
+
+/** Mini-games unlocked as the day number grows. */
+export const TASK_DEFS = [
+  { kind: 'triage', since: 1 },
+  { kind: 'audit', since: 2 },
+  { kind: 'sprint', since: 3 },
+];
 
 /**
  * A ticket's work takes this many seconds of the player's time to complete, and
@@ -77,6 +85,52 @@ export class Game {
     this.state = null;
     this._rush = false;
     this._gameOver = false;
+    this._taskList = [];
+    this._modal = null;
+  }
+
+  /** Open a mini-game in the task modal. The shift keeps running behind it. */
+  openTask(kind) {
+    if (this._gameOver || this.state.timeMs >= DAY_END_MS) return;
+    const def = TASK_DEFS.find((t) => t.kind === kind && this.state.day >= t.since);
+    if (!def) return;
+
+    // Only one panel is on screen at a time: settle the previous task first.
+    if (this._modal) {
+      const prev = this._modal;
+      this._modal = null;
+      prev.close();
+    }
+
+    const modal = new TaskModal(this);
+    modal.open(taskForDay(this.state.day, kind));
+    this._modal = modal;
+    this._taskList.push({ kind, def });
+  }
+
+  /** Dismiss the task modal. */
+  closeTasks() {
+    if (!this._modal) return;
+    const modal = this._modal;
+    this._modal = null;
+    modal.close();
+    this._taskList = this._taskList.filter((t) => t.kind !== modal.task.name);
+  }
+
+  /** Apply a tip for settling a task early. */
+  applyPoints(n) {
+    const s = this.state;
+    if (!s) return;
+    s.tips += n;
+    this.engine.setState(s);
+  }
+
+  /** A wrong answer costs reputation and stress. */
+  applyStress(n) {
+    const s = this.state;
+    if (!s) return;
+    s.stress = Math.min(100, s.stress + n);
+    this.engine.setState(s);
   }
 
   /** Start a shift. `day` is the 1-based day number. */

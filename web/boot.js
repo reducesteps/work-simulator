@@ -3,8 +3,9 @@
  */
 
 import { Engine, DAY_LENGTH_MS, money, REPUTATION_BASE } from './engine.js';
-import { Game } from './game.js';
+import { Game, TASK_DEFS } from './game.js';
 import { RENT_PER_DAY, BILLS_PER_DAY } from './engine.js';
+import { TaskModal, taskForDay } from './taskmodal.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -23,6 +24,8 @@ const engine = new Engine({
   combo: $('#hudCombo'),
   queueList: $('#queueList'),
   queueCount: $('#queueCount'),
+  taskList: $('#taskList'),
+  taskCount: $('#taskCount'),
 });
 
 const game = new Game(engine);
@@ -48,12 +51,29 @@ function renderSummary() {
   $('.summary').classList.toggle('is-open', s.timeMs >= DAY_LENGTH_MS);
 }
 
+/** Render the task list for the current day. */
+function renderTasks() {
+  const list = $('#taskList');
+  const open = TASK_DEFS.filter((t) => game.state.day >= t.since);
+  list.innerHTML = '';
+  open.forEach((t) => {
+    const li = document.createElement('li');
+    const name = t.kind === 'triage' ? 'Email triage' : t.kind === 'audit' ? 'Invoice audit' : 'Code sprint';
+    li.className = 'task';
+    li.innerHTML = `<button type="button" class="task__btn"><span>${name}</span></button>`;
+    li.querySelector('button').addEventListener('click', () => game.openTask(t.kind));
+    list.appendChild(li);
+  });
+  $('#taskCount').textContent = `${open.length} open`;
+}
+
 /** Wire up the quick actions. */
 function wireActions() {
   const map = {
     'coffee': game.coffeeBreak,
     'breath': game.deepBreath,
     'rush': game.toggleRush,
+    'tasks': () => game.openTask('triage'),
     'next-day': () => game.startNextDay(),
     'again': () => location.reload(),
   };
@@ -69,6 +89,7 @@ function start() {
   engine.start(game);
   wireActions();
   paintQueue();
+  renderTasks();
   renderSummary();
 }
 

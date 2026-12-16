@@ -68,6 +68,9 @@
       <button class="action action--rush" type="button" data-action="rush">
         <span class="action__icon">&#9889;</span>Rush mode<span class="action__cost">faster work, more stress</span>
       </button>
+      <button class="action action--tasks" type="button" data-action="tasks">
+        <span class="action__icon">&#128737;</span>Tasks<span class="action__cost">mini-games, live timer</span>
+      </button>
     </section>
 
     <!-- ------------------------------- Queue ------------------------------ -->
@@ -77,6 +80,15 @@
         <span class="queue__count" id="queueCount">0 tickets</span>
       </div>
       <ol class="queue__list" id="queueList"></ol>
+    </section>
+
+    <!-- ------------------------------- Tasks ------------------------------ -->
+    <section class="tasks" aria-label="Tasks">
+      <div class="queue__head">
+        <h2>Tasks</h2>
+        <span class="queue__count" id="taskCount">0 open</span>
+      </div>
+      <ol class="queue__list" id="taskList"></ol>
     </section>
 
     <!-- --------------------------- End-of-day ----------------------------- -->

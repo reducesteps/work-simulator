@@ -306,7 +306,143 @@ button { font: inherit; cursor: pointer; }
 
 .ticket__btn:disabled { cursor: default; opacity: 0.85; }
 
-/* ------------------------------ summary / modal ------------------------- */
+/* ------------------------------- tasks ----------------------------------- */
+
+.tasks {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+}
+
+.task {
+  background: linear-gradient(135deg, var(--panel-2), #171c24);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  transition: transform 0.15s ease, opacity 0.3s ease, box-shadow 0.15s ease;
+}
+
+.task:hover { transform: translateX(4px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+
+.task__btn {
+  background: none;
+  border: 0;
+  color: var(--text);
+  font-size: 1.05rem;
+  text-align: left;
+  padding: 0;
+}
+
+.task__btn:hover { color: var(--accent); }
+
+/* ------------------------------ task modal -------------------------------- */
+
+.taskmodal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 1.25rem;
+  background: rgba(6, 8, 11, 0.72);
+  z-index: 30;
+}
+
+.taskmodal__card {
+  width: min(440px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.25rem 1.4rem;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+}
+
+.taskmodal__bar {
+  position: relative;   /* so the progress fill is scoped to this bar, not the overlay */
+  width: 100%;          /* the flex item is centred, so give it a definite cross size */
+  height: 9px;
+  border-radius: 99px;
+  background: #242b35;
+  overflow: hidden;
+  margin: 0.7rem 0 0.4rem;
+}
+
+.taskmodal__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f7a41d, #ffd36e);
+}
+
+.taskmodal__time {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.taskmodal__hint { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.78rem; }
+
+.taskmodal__subject {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+.taskmodal__body { margin: 0.4rem 0 0.9rem; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+
+.taskmodal__card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.7rem;
+}
+
+.taskmodal__card th, .taskmodal__card td {
+  text-align: left;
+  padding: 0.45rem 0.3rem;
+  border-bottom: 1px dashed var(--line);
+  font-weight: 400;
+}
+
+.taskmodal__card th { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.taskmodal__card td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+.choices { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+
+.choices button {
+  flex: 1;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0.55rem 0.4rem;
+  font-size: 0.82rem;
+}
+
+.choices button:hover { border-color: var(--accent); }
+
+.taskmodal input[type="text"] {
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0.6rem 0.7rem;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.taskmodal input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+.taskmodal__note { color: var(--good); margin: 0.6rem 0 0; font-size: 0.82rem; }
 
 .summary {
   margin-top: 1.25rem;
