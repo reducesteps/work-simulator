@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "work-simulator"
+dynamic = ["version"]
+description = "Simulate work end to end: plan, execute each step in a sandbox, observe, remember and report."
+readme = "docs/README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools]
+packages = ["sim"]
+
+[tool.setuptools.package-dir]
+"" = ["src/sim/*"]
+
+[tool.setuptools.find-packages]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["__pycache__/*"]
