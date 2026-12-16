@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shift Hustle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__mark">&#9889;</span>
+      <h1>Shift Hustle</h1>
+      <p class="brand__tag">Office survival, one shift at a time.</p>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- ------------------------------- HUD ------------------------------ -->
+    <section class="hud" aria-label="Shift status">
+      <div class="hud__stat">
+        <span class="hud__label">Cash</span>
+        <strong id="hudCash">$42</strong>
+      </div>
+      <div class="meter">
+        <label for="hudEnergy">Energy</label>
+        <div class="meter__track"><div class="meter__fill" id="barEnergy" style="--fill:100%"></div></div>
+        <span id="hudEnergy">100%</span>
+      </div>
+      <div class="meter meter--stress">
+        <label for="hudStress">Stress</label>
+        <div class="meter__track"><div class="meter__fill meter__fill--bad" id="barStress" style="--fill:0%"></div></div>
+        <span id="hudStress">0%</span>
+      </div>
+      <div class="hud__stat">
+        <span class="hud__label">Reputation</span>
+        <strong id="hudRep"></strong>
+      </div>
+      <div class="hud__stat hud__stat--combo">
+        <span class="hud__label">Combo streak</span>
+        <strong id="hudCombo"></strong>
+      </div>
+    </section>
+
+    <!-- --------------------------- Shift clock -------------------------- -->
+    <section class="clock">
+      <div class="clock__inner">
+        <span class="clock__label">Shift clock</span>
+        <strong id="hudTime">9:00 AM</strong>
+        <span class="clock__end" id="hudEnd">ends 5:00 PM</span>
+      </div>
+      <div class="hud__stat hud__stat--day">
+        <span class="hud__label">Day</span>
+        <strong id="hudDay"></strong>
+      </div>
+    </section>
+
+    <!-- --------------------------- Quick actions ------------------------ -->
+    <section class="actions" aria-label="Quick actions">
+      <button class="action action--coffee" type="button" data-action="coffee">
+        <span class="action__icon">&#9825;</span>Coffee break<span class="action__cost">&#8722;$8 &#183; +3 min</span>
+      </button>
+      <button class="action action--breath" type="button" data-action="breath">
+        <span class="action__icon">&#128192;</span>Deep breath<span class="action__cost">&#8722;15% stress &#183; +2 min</span>
+      </button>
+      <button class="action action--rush" type="button" data-action="rush">
+        <span class="action__icon">&#9889;</span>Rush mode<span class="action__cost">faster work, more stress</span>
+      </button>
+    </section>
+
+    <!-- ------------------------------- Queue ------------------------------ -->
+    <section class="queue">
+      <div class="queue__head">
+        <h2>Incoming work</h2>
+        <span class="queue__count" id="queueCount">0 tickets</span>
+      </div>
+      <ol class="queue__list" id="queueList"></ol>
+    </section>
+
+    <!-- --------------------------- End-of-day ----------------------------- -->
+    <section class="summary" aria-label="Shift summary">
+      <h2>Shift summary</h2>
+      <div class="summary__row"><span>Earnings</span><b id="sumEarnings">$0</b></div>
+      <div class="summary__row"><span>Tips earned</span><b id="sumTips">$0</b></div>
+      <div class="summary__row"><span>Daily rent + bills</span><b id="sumBills">&#8722;$52</b></div>
+      <div class="summary__row summary__row--total"><span>Net for the day</span><b id="sumNet">+$0</b></div>
+      <div class="summary__row"><span>Reputation change</span><b id="repChange">+0.0 &#9733;</b></div>
+    </section>
+
+  </main>
+
+  <!-- --------------------------- Modal (hidden) --------------------------- -->
+  <div class="modal" id="modalGameOver" hidden>
+    <div class="modal__card">
+      <h2 id="modalTitle"></h2>
+      <div class="modal__body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalSummary" hidden>
+    <div class="modal__card">
+      <h2 id="modalSummaryTitle"></h2>
+      <div class="modal__body" id="modalSummaryBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="engine.js"></script>
+  <script type="module" src="game.js"></script>
+  <script type="module" src="boot.js"></script>
+</body>
+</html>
